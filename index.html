@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { background: #050505; color: #0ff; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; margin: 0; font-family: 'Courier New', monospace; }
+    .face { display: flex; gap: 80px; }
+    .eye { width: 100px; height: 100px; background: radial-gradient(circle, #0ff 30%, transparent 70%); border-radius: 50%; box-shadow: 0 0 40px #0ff; transition: transform 0.05s linear; }
+    #status { margin-top: 20px; font-size: 14px; letter-spacing: 2px; }
+    button { padding: 15px 30px; border: 2px solid #0ff; background: transparent; color: #0ff; cursor: pointer; border-radius: 5px; margin-top: 50px; font-weight: bold; transition: 0.3s; }
+    button:hover { background: #0ff; color: #000; }
+  </style>
+</head>
+<body>
+  <div class="face"><div class="eye" id="l"></div><div class="eye" id="r"></div></div>
+  <div id="status">NEURAL LINK OFFLINE</div>
+  <button id="btn">INITIALIZE VOICE LINK</button>
+
+  <script>
+    const btn = document.getElementById('btn');
+    const status = document.getElementById('status');
+    const eyes = [document.getElementById('l'), document.getElementById('r')];
+
+    btn.onclick = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = new AudioContext();
+        const analyser = ctx.createAnalyser();
+        ctx.createMediaStreamSource(stream).connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        
+        btn.style.display = 'none';
+        status.innerText = "LISTENING...";
+
+        function loop() {
+          analyser.getByteFrequencyData(data);
+          const vol = data.reduce((a, b) => a + b) / data.length;
+          const s = 1 + (vol / 40); 
+          eyes.forEach(e => e.style.transform = `scale(${s})`);
+          requestAnimationFrame(loop);
+        }
+        loop();
+      } catch (e) {
+        status.innerText = "ACCESS DENIED: CHECK BROWSER PERMISSIONS";
+      }
+    };
+  </script>
+</body>
+</html>
